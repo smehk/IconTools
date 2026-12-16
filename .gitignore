@@ -1,0 +1,8 @@
+dist/
+obj/
+bin/
+*.user
+*.pdb
+.vs/
+.vscode/
+.env*

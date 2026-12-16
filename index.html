@@ -52,7 +52,8 @@ dialog{padding:0;color:inherit;width:min(744px,96vw);max-width:96vw;max-height:9
 #exceptions span{display:flex;align-items:center;gap:7px}.removed #appTab{display:none}
 #appTab{gap:7px}.brand{width:25px;height:25px;flex:none}
 </style>
-<main><div id="surfaces" class="row"><button id="appTab">IconTools</button><button id="explorerTab">Explorateur</button></div>
+<link rel="stylesheet" href="studio.css">
+<main><div id="surfaces" class="row"><button id="studioTab" class="primary">Éditeur</button><button id="appTab">Icônes par défaut</button><button id="explorerTab">Explorateur</button></div>
 <div id="home" class="window"><header>IconTools<span class="grow"></span><small>Simulation</small><button id="options" aria-label="Paramètres"></button></header>
 <div class="dashboard"><h2>Icônes par défaut</h2><p class="muted">Les changements s’appliquent aux éléments sans icône personnalisée, actuels et futurs.</p>
 <div id="globalList"></div><div class="row wrap"><button id="rules" class="primary">Modifier les icônes par défaut</button><button id="go" class="solid">Voir dans l’Explorateur</button></div>
@@ -81,6 +82,7 @@ dialog{padding:0;color:inherit;width:min(744px,96vw);max-width:96vw;max-height:9
 <canvas id="mini" aria-label="Résultat"></canvas>
 </div></div>
 <footer><button id="restart">Réinitialiser</button><span class="grow"></span><button class="solid" id="dismiss">Annuler</button><button class="primary" id="accept">Valider</button></footer></dialog>
+<script src="languages.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), dlg=$('dlg');
@@ -109,7 +111,7 @@ function click(id,fn){$(id).onclick=fn}
 function canvas(n){let c=document.createElement('canvas');c.width=c.height=n;return c}
 function load(src){return new Promise((ok,no)=>{let i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src})}
 let images={},names=['Volt','Nova','Orbit','Peak','Shell','Pulse','Play','Applications','Photos','Projets'],logos=[],items=[],sel=new Set([0]),apps=false,last=0,stage='',jobs=[],draft,draw,backTo,chosen,subset,toastTimer;
-const defaults={size:54,x:50,y:55,color:'',keep:true,cut:false},key='icontools.simulation.v1';
+const defaults={size:45,x:50,y:59,color:'',keep:true,cut:false},key='icontools.simulation.v1';
 let prefs={...defaults};try{Object.assign(prefs,JSON.parse(localStorage.getItem(key)))}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}}
 const logoArt=[
@@ -128,7 +130,18 @@ logos=[...await Promise.all(logoArt.map(s=>load('data:image/svg+xml;charset=utf-
 items=names.map((name,i)=>({name,files:(i<7?[i]:i===7?[0,2,4,6]:i===8?[]:[0,1]).map(k=>({name:names[k]+'.exe',img:logos[k]})),current:null}));
 logos.forEach((img,i)=>items.push({name:names[i],app:true,files:[{name:names[i]+'.exe',img}],current:null}));
 $('foldertab').src=images.f32.src;$('settings').innerHTML=icon('gear');$('up').innerHTML=icon('back');$('magnify').innerHTML=icon('search');$('open').insertAdjacentHTML('afterbegin',brand);$('restore').insertAdjacentHTML('afterbegin',icon('undo'));
-render();surfaceView(true)}
+$('surfaces').insertAdjacentHTML('beforeend',languageMenu());
+click('studioTab',studio);
+render();surfaceView(true);studio()}
+let studioDraft=null;
+const desktop=window.chrome?.webview;
+function studio(){
+ switchView(false);apps=false;sel=new Set([0]);prepare();editor([0],false,true)
+}
+function remember(d){
+ const {size,x,y,color,cut,keep}=d;
+ prefs=keep?{size,x,y,color,cut,keep,initialized:true}:{...defaults,keep:false};save()
+}
 const original=i=>items[i].app?{...defaults,alone:true,size:100,y:50,img:items[i].files[0].img}:{...defaults,img:null};
 const inherited=i=>items[i].app?original(i):rules.get(i===8?'Dossier vide':'Dossier rempli')||(i===8?{...defaults,alone:true,img:images.empty,size:100,y:50}:original(i));
 const current=i=>items[i].current||inherited(i);
@@ -380,7 +393,7 @@ document.querySelectorAll('.tile').forEach(t=>{let on=sel.has(+t.dataset.i);t.cl
 $('count').textContent=visible().length+' éléments    ·    '+sel.size+' sélectionné'+(sel.size>1?'s':'');
 $('open').disabled=!sel.size;$('restore').disabled=![...sel].some(i=>items[i].current);
 $('all').innerHTML=icon('all')+(sel.size&&sel.size===visible().length?'Désélectionner':'Tout sélectionner');
-if(!document.body.classList.contains('removed'))$('hint').innerHTML=icon('mouse')+(sel.size>1?'Clic droit sur la sélection → IconTools pour examiner les propositions automatiques.':'Clic droit sur '+(sel.size?items[[...sel][0]].name:'un élément')+' → IconTools. Utilise les cases pour sélectionner plusieurs éléments.')}
+if(!document.body.classList.contains('removed'))$('hint').innerHTML=icon('mouse')+(sel.size>1?'Clic droit sur la sélection → IconTools pour examiner les propositions automatiques.':'Clic droit → IconTools. Utilise les cases pour sélectionner plusieurs éléments.')}
 function menu(x,y){if(document.body.classList.contains("removed"))return;let m=$('menu');m.innerHTML=btn('ctxOpen','Personnaliser','','folder')+'<hr>'+btn('ctx',brand+'IconTools','featured')+'<hr>'+btn('ctxRestore','Restaurer l’original','','undo');
 m.hidden=false;m.style.left=Math.max(0,Math.min(x,innerWidth-m.offsetWidth-8))+'px';m.style.top=Math.max(0,Math.min(y,innerHeight-m.offsetHeight-8))+'px';
 $('ctxRestore').disabled=$('restore').disabled;click('ctx',begin);click('ctxOpen',()=>{prepare();editor([...sel],false)});click('ctxRestore',restore)}
@@ -389,7 +402,7 @@ document.addEventListener('pointerdown',e=>{if(!$('menu').contains(e.target))hid
 click('all',()=>{sel=sel.size===visible().length?new Set():new Set(visible());sync()});click('open',begin);click('restore',restore);click('switch',()=>switchView(!apps));click('up',()=>switchView(false));click('settings',settings);$('search').oninput=()=>{sel.clear();render()};$('view').onchange=render;
 function say(t){clearTimeout(toastTimer);$('toast').textContent=t;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,3000)}
 function closeBox(){stage='';dlg.close()}
-function box(type,body,footer){stage=type;hideMenu();$('toast').hidden=true;dlg.innerHTML='<header>'+brand+' IconTools<span class="grow"></span><small>Simulation</small>'+btn('close','','close','x')+'</header>'+body+'<footer>'+footer+'</footer>';$('close').ariaLabel='Fermer';click('close',closeBox);if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+function box(type,body,footer){dlg.classList.remove('studio');stage=type;hideMenu();$('toast').hidden=true;dlg.innerHTML='<header>'+brand+' IconTools<span class="grow"></span><small>Simulation</small>'+btn('close','','close','x')+'</header>'+body+'<footer>'+footer+'</footer>';$('close').ariaLabel='Fermer';click('close',closeBox);if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 function prepare(){subset=[...sel].sort((a,b)=>a-b);jobs=subset.map(i=>({i,d:null,enabled:false}));chosen=null}
 function propose(i){let item=items[i],f=item.files.filter(x=>x.name.toLowerCase()===item.name.toLowerCase()+'.exe');return f.length===1?{...prefs,img:f[0].img,alone:!!item.app,...(item.app?{size:100,x:50,y:50}:{})}:null}
 function begin(){if(document.body.classList.contains("removed"))return;if(!sel.size)return;prepare();if(sel.size===1)return editor(subset,false);
@@ -406,16 +419,34 @@ let check=r.querySelector('input');check.disabled=!j.d;check.checked=j.enabled;c
 let [a,b]=r.querySelectorAll('canvas');paint(a,current(j.i));paint(b,j.d||current(j.i));$('rows').append(r);if(!reset)click('edit'+j.i,()=>editor([j.i],true))});
 count();if($('shared'))click('shared',()=>editor(subset,true));click('cancel',closeBox);
 click('commit',()=>{let n=0;jobs.filter(j=>j.enabled).forEach(j=>{items[j.i].current=j.reset?null:{...j.d};n++});if(!reset&&chosen&&jobs.some(j=>j.enabled&&j.d===chosen)){
-let {size,x,y,color,cut,keep}=chosen;prefs=keep?{size,x,y,color,cut,keep}:{...defaults,keep:false};save()}
+let {size,x,y,color,cut,keep}=chosen;prefs=keep?{size,x,y,color,cut,keep,initialized:true}:{...defaults,keep:false};save()}
 closeBox();render();say(n+' icône'+(n>1?'s':'')+(reset?' restaurée':' modifiée')+(n>1?'s':'')+' dans la simulation')})}
-function editor(ids,returning){
+function editor(ids,returning,studioMode=false){
 let i=ids[0],item=items[i],batch=ids.length>1,prior=jobs.find(j=>j.i===i)?.d;
 draft={...prefs,...(batch?{img:null,alone:apps}:prior||item.current||propose(i)||{img:null,alone:apps})};
+if(studioMode)draft=studioDraft||{...prefs,color:prefs.color||(!prefs.initialized?'#559fff':''),img:logos[0],size:prefs.size,y:prefs.y};
 let d=draft;if(batch&&apps){d.size=100;d.y=50}
 let files=[...new Map(ids.flatMap(k=>items[k].files).map(f=>[f.name,f])).values()];
+if(studioMode)files=logos.map((img,i)=>({img,name:names[i]}));
 if(d.img&&!files.some(f=>f.img===d.img))files.push({name:'Import',img:d.img});
-let title=batch?ids.length+(apps?' raccourcis':' dossiers'):item.name;
+let title=studioMode?'Mon icône':batch?ids.length+(apps?' raccourcis':' dossiers'):item.name;
 box('edit','<div class="editor"><div class="left"><canvas id="hero" width="256" height="256" aria-label="Aperçu déplaçable"></canvas><h2>'+title+'</h2><small>Glisser pour déplacer · Molette pour zoomer</small><div class="samples">'+[16,32,48,64].map(n=>'<small><canvas id="s'+n+'"></canvas>'+n+' px</small>').join('')+'</div>'+btn('retouch','Retoucher','solid','scan')+'<div id="variants"></div></div><div class="form"><div class="row seg" '+(apps?'hidden':'')+'>'+btn('base','Dossier','','folder')+btn('solo','Image seule','','image')+'</div><div id="colors"><h3>Couleur du dossier</h3><div id="palette" class="row palette"></div><div class="row custom"><input aria-label="Code couleur" id="hex" maxlength="7" placeholder="#FFCF49">'+btn('autoColor','Depuis le logo','solid')+'</div></div><h3 class="row"><span class="grow">Logo</span>'+btn('import','Importer','accent','image')+'</h3><div class="logos" id="logos"></div><small>Dépose une image ou colle-la avec Ctrl + V.</small><div class="note" id="note"></div><label><input id="cut" type="checkbox">Retirer le fond blanc</label><h3 class="row">Taille du logo<span class="grow"></span><output class="accent" id="size"></output></h3><div class="row"><input type="range" id="slider" min="10" max="100" aria-label="Taille du logo">'+btn('center','','solid','scan')+'</div><label style="margin-top:13px"><input type="checkbox" id="keep">Mémoriser la taille et la position</label></div></div>',btn('cancel',returning?'Retour':'Annuler')+btn('reset','Original','','undo')+'<span class="grow"></span>'+'<div class="download">'+btn('export','ICO','solid','down')+'<button id="formats" class="solid" title="Autres formats" aria-label="Autres formats" aria-expanded="false" aria-controls="formatsList">'+icon('next')+'</button><div id="formatsList" hidden>'+btn('png','PNG')+btn('webp','WebP')+btn('jpg','JPEG · fond blanc')+'</div></div>'+btn('next',returning?'Valider':'Voir le résultat','primary','arrow'));
+if(studioMode){
+ studioDraft=d;
+ dlg.classList.add('studio');
+ dlg.querySelector('header small').replaceWith();
+ $('close').outerHTML=languageMenu()+btn('sandbox','Essais','solid','apps');
+ click('sandbox',()=>{closeBox();switchView(false);surfaceView(false)});
+ $('cancel').outerHTML='<span id="credit">GitHub · @smehk</span>';
+ $('next').hidden=!desktop;
+ if(desktop){
+  $('reset').insertAdjacentHTML('afterend',btn('undoFolder','Restaurer l’original','','undo'));
+  click('undoFolder',()=>desktop.postMessage('restore'))
+ }
+ $('next').textContent='Appliquer au dossier';
+ $('reset').textContent='Réinitialiser';
+ $('export').title='Exporter en ICO';
+}
 $('center').title='Recentrer';$('export').title='Exporter en ICO';$('keep').checked=d.keep;$('cut').checked=d.cut;
 let palette=['','#fa8258','#f67189','#b384ff','#559fff','#54cde6','#48c998','#98a5bb'];
 function color(c){d.color=c;draw()}
@@ -425,7 +456,7 @@ $('pip').title='Pipette';click('pip',async()=>{if(!window.EyeDropper)return $('p
 $('picker').oninput=e=>color(e.target.value);$('hex').onchange=e=>{let v=e.target.value.replace('#','');if(/^[0-9a-f]{6}$/i.test(v))color('#'+v);else draw()};
 click('autoColor',()=>{if(!d.img)return;let c=canvas(40),ctx=c.getContext('2d');ctx.drawImage(d.img,0,0,40,40);let p=ctx.getImageData(0,0,40,40).data,bins={};for(let j=0;j<p.length;j+=4)if(p[j+3]>128){let rgb=[...p.slice(j,j+3)],id=rgb.map(v=>v>>5).join(''),bin=bins[id]??={rgb,score:0};bin.score+=.02+(Math.max(...rgb)-Math.min(...rgb))/255}
 let top=Object.values(bins).sort((a,b)=>b.score-a.score)[0];if(top)color('#'+top.rgb.map(v=>v.toString(16).padStart(2,'0')).join(''))});
-function refreshLogos(){$('logos').replaceChildren();if(!apps){$('logos').innerHTML=btn('none','Aucun','solid','ban');click('none',()=>{d.img=null;d.alone=false;draw()})}
+function refreshLogos(){$('logos').replaceChildren();if(!apps){$('logos').innerHTML=btn('none','Aucun','solid','ban');$('none').title='Aucun';$('none').ariaLabel='Aucun';click('none',()=>{d.img=null;d.alone=false;draw()})}
 files.forEach(f=>{let b=document.createElement('button');b.className='solid';b.title=f.name;b.append(f.img.cloneNode());if(files.length<=2)b.append(document.createTextNode(f.name.replace('.exe','').slice(0,15)));b.onclick=()=>{d.img=f.img;draw()};$('logos').append(b)})}
 draw=()=>{
 $('colors').hidden=d.alone;$('solo').classList.toggle('chosen',!!d.alone);$('base').classList.toggle('chosen',!d.alone);$('slider').value=d.size;$('size').value=d.size+' %';$('hex').value=d.color||'#FFCF49';$('picker').value=d.color||'#ffcf49';
@@ -459,8 +490,13 @@ for(let el of [hero,$('slider')])el.addEventListener('wheel',resizeWithWheel,{pa
 click('retouch',()=>retouch(d));click('center',()=>move(50,50));click('solo',()=>{d.alone=true;draw()});click('base',()=>{d.alone=false;draw()});
 $('cut').onchange=e=>{d.cut=e.target.checked;draw()};$('keep').onchange=e=>d.keep=e.target.checked;
 click('import',()=>$('file').click());backTo=async file=>{if(!file||stage!=='edit')return;let url=URL.createObjectURL(file);try{let img=await load(url);if(draft!==d||stage!=='edit')return;if(!img.width||!img.height)throw Error();let c=canvas(512),ratio=Math.min(1,512/Math.max(img.width,img.height));c.width=Math.max(1,Math.round(img.width*ratio));c.height=Math.max(1,Math.round(img.height*ratio));c.getContext('2d').drawImage(img,0,0,c.width,c.height);d.img=await load(c.toDataURL());files.push({name:'Import',img:d.img});refreshLogos();draw()}catch{$('note').textContent='Image illisible. Essaie un PNG ou un JPEG.'}finally{URL.revokeObjectURL(url)}};
-click('reset',()=>{delete d.fix;delete d.variant;Object.assign(d,original(i));$('cut').checked=false;$('keep').checked=d.keep;draw()});click('cancel',returning?review:closeBox);
-click('next',()=>{chosen=d;for(let j of jobs)if(ids.includes(j.i)){j.d=d;j.enabled=true;j.custom=true}review()});
+click('reset',()=>{delete d.fix;delete d.variant;Object.assign(d,original(i));$('cut').checked=false;$('keep').checked=d.keep;draw()});if(!studioMode)click('cancel',returning?review:closeBox);
+click('next',async()=>{if(studioMode){
+ remember(d);
+ const reader=new FileReader();
+ reader.onload=()=>desktop.postMessage('folder:'+reader.result.split(',')[1]);
+ reader.readAsDataURL(makeIcon(d));return
+}chosen=d;for(let j of jobs)if(ids.includes(j.i)){j.d=d;j.enabled=true;j.custom=true}review()});
 const formats=$('formats'),list=$('formatsList');
 function toggleFormats(open){list.hidden=!open;formats.setAttribute('aria-expanded',String(open))}
 formats.onclick=()=>toggleFormats(list.hidden);
@@ -475,19 +511,19 @@ for(const type of ['png','webp','jpg'])click(type,async()=>{
  let mime=type==='jpg'?'image/jpeg':'image/'+type;
  let blob=type==='png'?pngSnapshot(c):await new Promise(ok=>c.toBlob(ok,mime,.96));
  if(!blob||blob.type!==mime){$('note').textContent='Ce format est indisponible dans ce navigateur.';return}
- download(blob,title+'.'+type)
+ remember(d);download(blob,(studioMode?'IconTools':title)+'.'+type)
 });
-click('export',()=>{toggleFormats(false);exportIcon(d,title)});refreshLogos();draw()}
+click('export',()=>{toggleFormats(false);remember(d);download(makeIcon(d),studioMode?'IconTools.ico':title+'.ico')});refreshLogos();draw()}
 $('file').onchange=e=>{backTo(e.target.files[0]);e.target.value=''};
 document.addEventListener('paste',e=>{if(!$('touchup').open&&dlg.open&&stage==='edit'&&e.clipboardData.files.length){e.preventDefault();backTo(e.clipboardData.files[0])}});
 document.ondragover=e=>{e.preventDefault();if(!$('touchup').open&&dlg.open&&stage==='edit')dlg.classList.add('drag')};
 document.ondragleave=()=>dlg.classList.remove('drag');document.ondrop=e=>{e.preventDefault();dlg.classList.remove('drag');if(!$('touchup').open&&dlg.open&&stage==='edit')backTo(e.dataTransfer.files[0])};
 function pngSnapshot(c){return new Blob([Uint8Array.from(atob(c.toDataURL().split(',')[1]),ch=>ch.charCodeAt(0))],{type:'image/png'})}
-async function exportIcon(d,title){
+function makeIcon(d){
 let sizes=[16,20,24,32,40,48,64,96,128,256],blobs=sizes.map(n=>pngSnapshot((n===256?$('hero'):$('s'+n))||paint(canvas(n),d,n)));
 let offset=6+16*sizes.length,header=new DataView(new ArrayBuffer(offset));header.setUint16(2,1,true);header.setUint16(4,sizes.length,true);
 blobs.forEach((b,i)=>{let j=6+i*16;header.setUint8(j,sizes[i]);header.setUint8(j+1,sizes[i]);header.setUint16(j+4,1,true);header.setUint16(j+6,32,true);header.setUint32(j+8,b.size,true);header.setUint32(j+12,offset,true);offset+=b.size});
-download(new Blob([header.buffer,...blobs],{type:'image/x-icon'}),title+'.ico')}
+return new Blob([header.buffer,...blobs],{type:'image/x-icon'})}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
 function settings(){
 box('settings','<div class="body"><h2>Paramètres</h2><div class="prefs"><label><input type="checkbox" id="remember"> Mémoriser les réglages dans ce navigateur</label><label><input type="checkbox" id="edges"> Retirer les marges blanches par défaut</label></div><div class="row wrap">'+btn('wipe','Réinitialiser la simulation','solid','undo')+btn('remove','Désinstaller dans la simulation','solid')+'</div></div>',btn('cancel','Annuler')+btn('ok','Enregistrer','primary'));

@@ -1,0 +1,73 @@
+body{background:#10131a;color:#edf2fc;--ac:#88c7ff;--line:#ffffff1c;font:14px/1.42 'Segoe UI Variable Text','Segoe UI',sans-serif}
+main{margin:16px auto}
+button,select,.custom input{min-height:36px;border-radius:8px;padding:7px 13px;font-weight:500}
+button,select{transition:background-color .12s,border-color .12s}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #aad8ff;outline-offset:2px}
+select,.solid,#surfaces button{background:#262d3b;border-color:#ffffff15;color:#ecf1ff}
+button.solid:hover,#surfaces button:hover,.logos button:hover{background:#36455d}
+button.primary,.studio #export,.studio #formats{background:#89c9ff;border-color:transparent;color:#08182b;font-weight:650}
+button.primary:hover,.studio #export:hover,.studio #formats:hover{background:#b1dbff}
+dialog,.window,#menu,#home{border-radius:16px;border:1px solid #ffffff21;background:#191e28;box-shadow:0 18px 60px #03071266}
+dialog{width:min(904px,97vw);max-height:97dvh}
+dialog::backdrop{background:#080c14ae}
+body:has(.studio[open]) main{visibility:hidden}
+.studio::backdrop{background:#10131a}
+header,#home header,dialog footer{background:#191e28;padding:13px 20px}
+header{font-size:16px;font-weight:650;border-bottom:1px solid var(--line)}
+header select,header button{font-size:13px;min-height:34px}
+.brand{width:32px;height:32px}
+.editor{grid-template-columns:46% 54%}
+.left{padding:16px 12px;background:radial-gradient(circle at 50% 24%,#233955,transparent 56%),#121823}
+.left h2{font-size:19px;letter-spacing:-.4px}
+#hero{width:min(256px,76%,32vh);filter:drop-shadow(0 10px 13px #060c1c4d)}
+small,.muted,.left small{color:#b0bed2;font-weight:400;font-size:13px}
+.samples{gap:28px;margin:16px 0}
+#variants{gap:8px;margin-top:14px}
+#variants button{min-width:68px;padding:8px;font-size:12px}
+.form{padding:22px 26px;background:#1c222e}
+.form h3{font-size:14px;margin:18px 0 10px;font-weight:600}
+.seg{background:#101620;padding:4px;border-radius:11px}
+.seg .chosen,.selected,#surfaces button[aria-pressed=true]{background:#253f5a;border-color:#649bcb;color:#c7e7ff}
+.chosen:after{display:none}
+.palette button,.palette label,.palette .pip{width:30px;height:30px;min-height:0}
+.palette .pick{outline-width:2px;outline-offset:3px}
+.custom{margin-top:14px}
+.custom input{width:108px;font:14px Consolas,monospace;background:#101620}
+#logos{gap:8px}
+.logos button{padding:6px;min-height:40px;min-width:40px}
+.logos img{width:26px;height:26px}
+#none{font-size:0;gap:0}
+#import{border:1px dashed #78bcfd80;background:#26374c;color:#bcdfff}
+#import:hover{background:#365276}
+.form label{font-size:14px}
+#slider{height:18px}
+#size{font-variant-numeric:tabular-nums}
+#hex{text-transform:uppercase}
+#export,#formats,dialog footer button{min-height:40px}
+#export{border-radius:9px 0 0 9px;min-width:110px}
+.download #formats{border-radius:0 9px 9px 0;padding:0 10px;min-width:38px}
+.download{gap:1px}
+#globalList button{border-radius:12px;background:#212a38}
+#globalList button:hover{background:#2e4057}
+.dashboard h2{font-size:26px}
+#surfaces{flex-wrap:wrap}
+#tools button{min-height:37px}
+#tools #ink{opacity:1;width:38px;height:34px}
+#pad{background:#101520}
+#menu button{min-height:38px}
+#menu .featured{background:#29435f}
+#credit{font-size:13px;color:#adbed3}
+#surfaces select{max-width:140px}
+#dlg footer{position:sticky;bottom:0;z-index:2}
+@media(max-width:850px){.form{padding:15px}.palette{flex-wrap:wrap}.samples{gap:14px}#variants button{min-width:54px;padding:5px}.logos{gap:4px}header{flex-wrap:wrap}}
+@media(max-height:740px){.form h3{margin:9px 0 6px}.form{padding-block:12px}header,dialog footer{padding-block:8px}#hero{width:185px}.samples{margin:10px 0}}
+@media(max-width:680px){.editor{display:block}#dlg footer{padding:8px;gap:5px}dialog footer button{min-width:0;padding:6px 9px}#variants{display:flex}#variants button{font-size:11px}#credit{display:none}.form{padding:14px}.entry{grid-template-columns:20px 1fr 32px 14px 32px;gap:5px}.entry button{grid-column:2/6}.left #hero{width:140px}header{padding:8px}header .brand{width:24px}header select,header button{padding:5px 8px}.palette{gap:9px}#dlg footer .grow{display:none}.bar{flex-wrap:wrap}.samples{margin:8px}.samples canvas{max-width:44px}}
+@media(prefers-reduced-motion:reduce){button,select{transition:none}}
+
+@media(max-width:480px){
+ .palette{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+ .palette button,.palette label,.palette .pip{width:100%;height:auto;aspect-ratio:1}
+ .palette .pick{outline-offset:1px}
+ .samples{gap:12px}
+}
+@media(max-width:360px){header{gap:4px}header button,header select{padding:4px;font-size:12px}#variants button{min-width:48px}.samples{gap:7px}}
