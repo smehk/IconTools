@@ -64,18 +64,33 @@ To keep the controller’s white shell, start with **Remove white background**. 
 
 Choose English, French or Spanish in the installer. Switch languages anytime in the editor. Launch IconTools from Start or, if you enabled the context menu, right-click a folder and select **Show more options → IconTools**.
 
+### What changes in your folder
+
+Check the path and preview in **Before and after**. **Back** keeps your edits without changing the folder. When you confirm with **Apply**, IconTools saves the image in `.icontools.ico` and tells Windows where to find it through `desktop.ini`.
+
+> [!NOTE]
+> These two hidden files keep your icon in place after uninstalling. If you want the original icon back, use **Restore original** before uninstalling IconTools.
+
+### Troubleshooting
+
+| Problem | What to try |
+| --- | --- |
+| Write denied, especially in Documents | Check your write permissions, then open **Windows Security → Protection history**. If Windows blocked IconTools and you trust this copy, follow [Microsoft’s controlled folder access guide](https://support.microsoft.com/en-us/windows/security/threat-malware-protection/virus-and-threat-protection-in-the-windows-security-app) to allow only `IconTools.exe`. Keep protection enabled. |
+| Existing configuration detected | Avoid deleting `desktop.ini`. IconTools preserves files it doesn’t recognize. You can export an **ICO** and select it under **Properties → Customize → Change Icon** if available. |
+| Folder refused | Select one local folder at a time. Drive roots, UNC network paths and symbolic links are unsupported. |
+| Old icon still visible | Refresh the parent folder with **F5**. If needed, close and reopen the Explorer window. |
+| IconTools missing from the right-click menu | Check **Show more options**. If needed, run setup again and enable the context menu option. The portable ZIP doesn’t register this entry. |
+
 ### Compatibility and limits
 
 - Windows x64 with .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. The installer is unsigned. The portable ZIP runs without installation or context menu registration.
 - For browser editing and export, open `index.html` with `languages.js` and `studio.css` alongside it.
-- **Before and after** shows the selected folder before anything is written. **Back** keeps your edits without changing the folder. If access is denied, check protection history in **Windows Security**.
-- The Windows app updates one local folder at a time. Protected locations, drive roots, folder links and folders with an unrelated `desktop.ini` may be refused. If Windows blocks writes, export an ICO and select it in the folder properties.
 
 <details>
 <summary><strong>Technical notes and build instructions</strong></summary>
 
 
-Canvas composites the folder and logo locally. A C# window hosts the editor in WebView2. Hidden `desktop.ini` and `.icontools.ico` files stay in the folder after uninstall. Use **Restore original** before uninstalling to remove them through the app.
+Canvas composites the folder and logo locally. A C# window hosts the editor in WebView2.
 
 To build, use PowerShell 7 on Windows x64 with the .NET 8 SDK, .NET Framework compiler and Inno Setup 6 with `ISCC.exe` on PATH. The script restores the WebView2 SDK from NuGet if needed.
 

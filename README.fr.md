@@ -64,18 +64,33 @@ Pour garder le blanc de la manette, commence par **Retirer le fond blanc**. L’
 
 Choisis le français, l’anglais ou l’espagnol dans l’installateur. Tu peux changer de langue dans l’éditeur. Ouvre IconTools depuis le menu Démarrer ou, si tu as activé le menu contextuel, fais un clic droit sur un dossier puis choisis **Afficher plus d’options → IconTools**.
 
+### Ce qui change dans ton dossier
+
+Dans **Avant et après**, vérifie le chemin et l’aperçu. **Retour** conserve tes réglages sans toucher au dossier. Quand tu confirmes avec **Appliquer**, IconTools enregistre l’image dans `.icontools.ico` et indique à Windows où la trouver dans `desktop.ini`.
+
+> [!NOTE]
+> Ces deux fichiers cachés permettent de garder l’icône après désinstallation. Si tu préfères retrouver l’icône d’origine, utilise **Restaurer l’original** avant de désinstaller IconTools.
+
+### Dépannage
+
+| Problème | Que faire ? |
+| --- | --- |
+| Écriture refusée, notamment dans Documents | Vérifie tes droits d’écriture, puis consulte **Sécurité Windows → Historique de protection**. Si Windows a bloqué IconTools et que tu fais confiance à cette copie, suis le [guide Microsoft sur l’accès contrôlé aux dossiers](https://support.microsoft.com/fr-fr/windows/security/threat-malware-protection/virus-and-threat-protection-in-the-windows-security-app) pour autoriser uniquement `IconTools.exe`. Garde la protection activée. |
+| Configuration existante détectée | Évite de supprimer `desktop.ini`. IconTools préserve les fichiers qu’il ne reconnaît pas. Tu peux exporter un **ICO** et le choisir dans **Propriétés → Personnaliser → Changer d’icône** si cette option est disponible. |
+| Dossier refusé | Choisis un dossier local à la fois. Les racines de disque, les chemins réseau UNC et les liens symboliques ne sont pas pris en charge. |
+| Ancienne icône toujours visible | Actualise le dossier parent avec **F5**. Si nécessaire, ferme puis rouvre la fenêtre de l’Explorateur. |
+| IconTools absent du clic droit | Vérifie **Afficher plus d’options**. Si nécessaire, relance l’installateur et coche l’option du menu contextuel. Le ZIP portable ne crée pas cette entrée. |
+
 ### Compatibilité et limites
 
 - Windows x64 avec .NET Framework 4.8 et Microsoft Edge WebView2 Runtime. L’installateur est non signé. Le ZIP fonctionne sans installation et sans ajouter de menu contextuel.
 - L’édition et l’export fonctionnent aussi dans le navigateur. Ouvre `index.html` avec `languages.js` et `studio.css` dans le même répertoire.
-- La vue **Avant et après** montre le dossier sélectionné avant toute écriture. **Retour** conserve ton travail sans modifier le dossier. En cas de refus, consulte l’historique de protection dans **Sécurité Windows**.
-- L’application Windows modifie un dossier local à la fois. Les emplacements protégés, les racines de disque, les liens de dossier et les dossiers avec un autre `desktop.ini` peuvent être refusés. Si Windows bloque l’écriture, exporte un ICO et utilise les propriétés du dossier.
 
 <details>
 <summary><strong>Fonctionnement technique et compilation</strong></summary>
 
 
-Le moteur Canvas compose le dossier et le logo localement. La fenêtre C# communique avec WebView2. Les fichiers cachés `desktop.ini` et `.icontools.ico` restent dans le dossier après désinstallation. Pour les retirer depuis l’application, restaure l’original avant de désinstaller.
+Le moteur Canvas compose le dossier et le logo localement. La fenêtre C# communique avec WebView2.
 
 Pour compiler, utilise PowerShell 7 sous Windows x64, le SDK .NET 8, le compilateur .NET Framework et Inno Setup 6 avec `ISCC.exe` dans le PATH. Le script restaure le SDK WebView2 via NuGet si nécessaire.
 
