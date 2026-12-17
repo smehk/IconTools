@@ -1,5 +1,15 @@
 // French source strings, English, Spanish. Keep form values independent of display labels.
-const messages = new Map(`Éditeur|Editor|Editor
+const messages = new Map(`Réduire|Minimize|Minimizar
+Avant|Before|Antes
+Après|After|Después
+Sécurité Windows|Windows Security|Seguridad de Windows
+Icône mise à jour. Actualise l’Explorateur si nécessaire.|Icon updated. Refresh Explorer if needed.|Icono actualizado. Actualiza el Explorador si hace falta.
+Écriture refusée. Vérifie les droits du dossier et l’historique de protection. Si Windows a bloqué IconTools, autorise uniquement cette application dans l’accès contrôlé aux dossiers, puis réessaie.|Write denied. Check folder permissions and protection history. If Windows blocked IconTools, allow only this app through controlled folder access, then try again.|Escritura denegada. Comprueba los permisos y el historial de protección. Si Windows bloqueó IconTools, permite solo esta aplicación en el acceso controlado a carpetas e inténtalo de nuevo.
+Ce dossier contient déjà une configuration que ne gère pas IconTools. Elle a été conservée.|This folder has a configuration that IconTools does not manage. It was preserved.|Esta carpeta tiene una configuración ajena a IconTools. Se ha conservado.
+Aucune icône IconTools à restaurer dans ce dossier.|No IconTools icon to restore in this folder.|No hay iconos de IconTools que restaurar en esta carpeta.
+Choisis un dossier local accessible, hors racine et sans lien symbolique.|Choose an accessible local folder, not a drive root or symbolic link.|Elige una carpeta local accesible que no sea una raíz ni un enlace simbólico.
+Écriture impossible. Vérifie que le dossier existe et que ses fichiers sont disponibles.|Write failed. Check that the folder exists and its files are available.|Error de escritura. Comprueba que la carpeta existe y sus archivos están disponibles.
+Éditeur|Editor|Editor
 Essais|Sandbox|Pruebas
 Mon icône|My icon|Mi icono
 Langue|Language|Idioma

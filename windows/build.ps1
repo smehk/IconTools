@@ -24,4 +24,4 @@ foreach ($name in "Core","WinForms"){
 if ($LASTEXITCODE) { throw "Compile failed" }
 & $Compiler /Qp windows/setup.iss
 if ($LASTEXITCODE) { throw "Setup failed" }
-Compress-Archive -Path dist\app\* -DestinationPath dist/IconTools-0.2.0-Windows-x64.zip -Force
+Compress-Archive -Path dist\app\* -DestinationPath dist/IconTools-0.2.1-Windows-x64.zip -Force

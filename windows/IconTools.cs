@@ -8,7 +8,7 @@ using Microsoft.Win32;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly:System.Reflection.AssemblyVersion("0.2.0.0")]
+[assembly:System.Reflection.AssemblyVersion("0.2.1.0")]
 [assembly:System.Reflection.AssemblyCompany("smehk")]
 [assembly:System.Reflection.AssemblyProduct("IconTools")]
 
@@ -31,22 +31,22 @@ static class FolderIcon {
         string path=Path.GetFullPath(folder);
         var flags=File.GetAttributes(path);
         if((flags&FileAttributes.ReparsePoint)!=0 || path.Length<=Path.GetPathRoot(path).Length || path.StartsWith(@"\\"))
-            throw new IOException();
+            throw new IOException("invalid");
         string ini=Path.Combine(path,"desktop.ini"),ico=Path.Combine(path,Name);
         bool ro=(flags&FileAttributes.ReadOnly)!=0;
         bool existing=File.Exists(ini);
         if(existing || File.Exists(ico)){
             foreach(string file in new[]{ini,ico}){
                 if(!File.Exists(file) || (File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0)
-                    throw new IOException();
+                    throw new IOException("conflict");
             }
-            if(new FileInfo(ini).Length>512)throw new IOException();
+            if(new FileInfo(ini).Length>512)throw new IOException("conflict");
             string current=File.ReadAllText(ini);
             ro=current==Contents(true);
-            if(current!=Contents(ro))throw new IOException();
+            if(current!=Contents(ro))throw new IOException("conflict");
         }
         if(icon==null){
-            if(!existing)throw new IOException();
+            if(!existing)throw new IOException("missing");
             File.Delete(ini);File.Delete(ico);
             if(!ro)File.SetAttributes(path,flags&~FileAttributes.ReadOnly);
         }else{
@@ -85,12 +85,15 @@ class IconTools : Form {
     IconTools(string[] args){
         language=Registry.GetValue(Settings,"Language","en") as string;
         if(language!="fr" && language!="es")language="en";
-        if(args.Length==1 && Directory.Exists(args[0]))target=args[0];
+        if(args.Length==1)target=Path.GetFullPath(args[0]);
         Text="IconTools";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition=FormStartPosition.CenterScreen;
         var area=Screen.FromPoint(Cursor.Position).WorkingArea;
-        ClientSize=new Size(Math.Min(1010,area.Width-60),Math.Min(790,area.Height-80));
+        FormBorderStyle=FormBorderStyle.None;
+        double scale;
+        using(var graphics=Graphics.FromHwnd(IntPtr.Zero))scale=graphics.DpiX/96.0;
+        ClientSize=new Size(Math.Min((int)(904*scale),area.Width-20),Math.Min((int)(726*scale),area.Height-20));
         MinimumSize=new Size(500,420);
         BackColor=Color.FromArgb(16,19,26);
         view.DefaultBackgroundColor=BackColor;
@@ -134,11 +137,58 @@ class IconTools : Form {
             Close();
         }
     }
+    [DllImport("user32.dll")] static extern bool ReleaseCapture();
+    [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr window,int msg,IntPtr w,IntPtr l);
+    [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr h);
+    [ComImport,Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface ImageFactory {
+        void GetImage(Size size,uint flags,out IntPtr bitmap);
+    }
+    [DllImport("shell32.dll",CharSet=CharSet.Unicode,PreserveSig=false)]
+    static extern void SHCreateItemFromParsingName(string path,IntPtr context,ref Guid id,out ImageFactory factory);
+    static string Preview(string path){
+        ImageFactory factory=null;
+        IntPtr bitmap=IntPtr.Zero;
+        try{
+            var id=typeof(ImageFactory).GUID;
+            SHCreateItemFromParsingName(path,IntPtr.Zero,ref id,out factory);
+            factory.GetImage(new Size(256,256),4,out bitmap);
+            using(var source=Image.FromHbitmap(bitmap))
+            using(var output=new MemoryStream()){
+                var area=new Rectangle(0,0,source.Width,source.Height);
+                var bits=source.LockBits(area,System.Drawing.Imaging.ImageLockMode.ReadOnly,source.PixelFormat);
+                try{
+                    if(Image.GetPixelFormatSize(source.PixelFormat)!=32)return "";
+                    using(var image=new Bitmap(source.Width,source.Height,bits.Stride,System.Drawing.Imaging.PixelFormat.Format32bppPArgb,bits.Scan0))
+                        image.Save(output,System.Drawing.Imaging.ImageFormat.Png);
+                }finally{source.UnlockBits(bits);}
+                return "data:image/png;base64,"+Convert.ToBase64String(output.ToArray());
+            }
+        }catch{return "";}
+        finally{if(bitmap!=IntPtr.Zero)DeleteObject(bitmap);if(factory!=null)Marshal.ReleaseComObject(factory);}
+    }
+    string pending;
+    byte[] pendingIcon;
+    void Reply(string message){view.CoreWebView2.PostWebMessageAsString(message);}
     void HandleRequest(string msg){
         try{
+            if(msg=="close"){Close();return;}
+            if(msg=="minimize"){WindowState=FormWindowState.Minimized;return;}
+            if(msg=="drag"){ReleaseCapture();SendMessage(Handle,0xA1,(IntPtr)2,IntPtr.Zero);return;}
+            if(msg=="cancel"){pending=null;pendingIcon=null;return;}
+            if(msg=="protection"){
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("windowsdefender://ransomwareprotection"){UseShellExecute=true});
+                return;
+            }
             if(msg=="language:en"||msg=="language:fr"||msg=="language:es"){
                 language=msg.Substring(9);
                 Registry.SetValue(Settings,"Language",language);return;
+            }
+            if(msg=="confirm"){
+                if(pending==null)return;
+                if(!Directory.Exists(pending)){Reply("invalid");return;}
+                FolderIcon.Change(pending,pendingIcon);
+                pending=null;pendingIcon=null;Reply("done");return;
             }
             bool restore=msg=="restore";
             if(!restore&&!msg.StartsWith("folder:"))return;
@@ -151,13 +201,17 @@ class IconTools : Form {
                     folder=picker.SelectedPath;
                 }
             }
-            string question=restore?T("Restore the original icon?","Restaurer l’icône d’origine ?","¿Restaurar el icono original?"):
-                T("Apply the icon to this folder?","Appliquer l’icône à ce dossier ?","¿Aplicar el icono a esta carpeta?");
-            if(MessageBox.Show(this,question+"\n\n"+folder,"IconTools",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
-            FolderIcon.Change(folder,restore?null:Convert.FromBase64String(msg.Substring(7)));
-            MessageBox.Show(this,T("Icon updated. Refresh Explorer if needed.","Icône mise à jour. Actualise l’Explorateur si nécessaire.","Icono actualizado. Actualiza el Explorador si hace falta."),"IconTools");
-        }catch{
-            MessageBox.Show(this,T("Cannot modify this folder. Check permissions and existing desktop.ini settings.","Modification impossible. Vérifie les droits et le fichier desktop.ini existant.","No se pudo modificar la carpeta. Comprueba los permisos y el archivo desktop.ini."),"IconTools",MessageBoxButtons.OK,MessageBoxIcon.Warning);
-        }
+            pendingIcon=restore?null:Convert.FromBase64String(msg.Substring(7));
+            pending=folder;
+            Reply((restore?"restore":"preview")+"\n"+folder+"\n"+Preview(folder)+"\n"+
+                (restore?Preview(Application.StartupPath):"")+"\n"+Application.ExecutablePath);
+        }catch(UnauthorizedAccessException){Reply("protected");}
+        catch(IOException ex){
+            if(ex.Message=="conflict"||ex.Message=="missing"||ex.Message=="invalid")Reply(ex.Message);
+            else{
+                int code=ex.HResult&65535;
+                Reply(code==5||code==2||code==3?"protected":"error");
+            }
+        }catch{Reply("error");}
     }
 }

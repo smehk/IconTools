@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=IconTools.smehk
 AppName=IconTools
-AppVersion=0.2.0
+AppVersion=0.2.1
 AppPublisher=smehk
 AppPublisherURL=https://github.com/smehk/IconTools
 DefaultDirName={localappdata}\Programs\IconTools
@@ -16,7 +16,7 @@ DisableWelcomePage=no
 UninstallDisplayIcon={app}\IconTools.exe
 SetupIconFile=..\assets\IconTools.ico
 OutputDir=..\dist
-OutputBaseFilename=IconTools-0.2.0-Setup-x64
+OutputBaseFilename=IconTools-0.2.1-Setup-x64
 Compression=lzma2
 SolidCompression=yes
 [Languages]

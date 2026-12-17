@@ -71,3 +71,25 @@ small,.muted,.left small{color:#b0bed2;font-weight:400;font-size:13px}
  .samples{gap:12px}
 }
 @media(max-width:360px){header{gap:4px}header button,header select{padding:4px;font-size:12px}#variants button{min-width:48px}.samples{gap:7px}}
+
+main{display:none}
+.native{overflow:hidden}
+.native dialog[open]{position:fixed;inset:0;margin:0;width:100vw!important;height:100dvh;max-width:none;max-height:none;border:none;border-radius:0;box-shadow:none;display:flex;flex-direction:column}
+.native header{flex:none;user-select:none;cursor:move;padding:10px 12px 10px 18px;gap:6px}
+.native header button,.native header select{cursor:pointer}
+.native .winMin,.native .winClose{width:38px;min-width:38px;padding:0}
+.winMin svg{stroke:currentColor;stroke-width:1.2}
+.winClose:hover{background:#c52b42}
+.native .editor,.native #touchup .work{flex:1}
+.native dialog footer{margin-top:auto;flex:none}
+.native #confirmFolder section{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 5%;text-align:center}
+#confirmFolder h2{font-size:24px;margin:0}
+#folderPath,#exePath{overflow-wrap:anywhere;color:#b8cbe1;margin:10px 0}
+.comparison{display:flex;align-items:center;justify-content:center;gap:4vw;margin:14px 0}
+.comparison img{width:min(26vw,29vh);height:min(26vw,29vh);object-fit:contain}
+.comparison figure{margin:0}
+.comparison svg{width:30px;height:30px;color:var(--ac)}
+#folderStatus{color:#ffce8e;max-width:620px}
+#folderStatus.done{color:#86e5c8}
+#dlg.studio #logos[hidden]+small{display:block;border:1px dashed #455772;border-radius:9px;padding:15px;text-align:center}
+@media(max-height:740px){.native .form{padding-block:10px}.native .form h3{margin:11px 0 7px}.native #hero{width:min(240px,32vh)}}

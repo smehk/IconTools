@@ -6,8 +6,8 @@
 
 ![Six custom folder designs](assets/examples.png)
 
-<p align="center"><a href="https://github.com/smehk/IconTools/releases/download/v0.2.0/IconTools-0.2.0-Setup-x64.exe"><img src="assets/setup.svg" width="268" alt="Download for Windows"></a></p>
-<p align="center"><a href="https://github.com/smehk/IconTools/releases/download/v0.2.0/IconTools-0.2.0-Windows-x64.zip">Portable ZIP</a> · <a href="https://github.com/smehk/IconTools/releases/tag/v0.2.0">Release notes</a> · Created by <a href="https://github.com/smehk">@smehk</a></p>
+<p align="center"><a href="https://github.com/smehk/IconTools/releases/download/v0.2.1/IconTools-0.2.1-Setup-x64.exe"><img src="assets/setup.svg" width="268" alt="Download for Windows"></a></p>
+<p align="center"><a href="https://github.com/smehk/IconTools/releases/download/v0.2.1/IconTools-0.2.1-Windows-x64.zip">Portable ZIP</a> · <a href="https://github.com/smehk/IconTools/releases/tag/v0.2.1">Release notes</a> · Created by <a href="https://github.com/smehk">@smehk</a></p>
 
 ## Features
 
@@ -68,7 +68,7 @@ Choose English, French or Spanish in the installer. Switch languages anytime in 
 
 - Windows x64 with .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. The installer is unsigned. The portable ZIP runs without installation or context menu registration.
 - For browser editing and export, open `index.html` with `languages.js` and `studio.css` alongside it.
-- **Sandbox** uses sample data. Batch changes, shortcuts and default icon rules are simulations.
+- **Before and after** shows the selected folder before anything is written. **Back** keeps your edits without changing the folder. If access is denied, check protection history in **Windows Security**.
 - The Windows app updates one local folder at a time. Protected locations, drive roots, folder links and folders with an unrelated `desktop.ini` may be refused. If Windows blocks writes, export an ICO and select it in the folder properties.
 
 <details>

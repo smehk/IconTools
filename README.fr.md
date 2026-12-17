@@ -6,8 +6,8 @@
 
 ![Six dossiers personnalisés](assets/examples.png)
 
-<p align="center"><a href="https://github.com/smehk/IconTools/releases/download/v0.2.0/IconTools-0.2.0-Setup-x64.exe"><img src="assets/setup-fr.svg" width="268" alt="Télécharger pour Windows"></a></p>
-<p align="center"><a href="https://github.com/smehk/IconTools/releases/download/v0.2.0/IconTools-0.2.0-Windows-x64.zip">ZIP portable</a> · <a href="https://github.com/smehk/IconTools/releases/tag/v0.2.0">Notes de version</a> · Créé par <a href="https://github.com/smehk">@smehk</a></p>
+<p align="center"><a href="https://github.com/smehk/IconTools/releases/download/v0.2.1/IconTools-0.2.1-Setup-x64.exe"><img src="assets/setup-fr.svg" width="268" alt="Télécharger pour Windows"></a></p>
+<p align="center"><a href="https://github.com/smehk/IconTools/releases/download/v0.2.1/IconTools-0.2.1-Windows-x64.zip">ZIP portable</a> · <a href="https://github.com/smehk/IconTools/releases/tag/v0.2.1">Notes de version</a> · Créé par <a href="https://github.com/smehk">@smehk</a></p>
 
 ## Fonctionnalités
 
@@ -68,7 +68,7 @@ Choisis le français, l’anglais ou l’espagnol dans l’installateur. Tu peux
 
 - Windows x64 avec .NET Framework 4.8 et Microsoft Edge WebView2 Runtime. L’installateur est non signé. Le ZIP fonctionne sans installation et sans ajouter de menu contextuel.
 - L’édition et l’export fonctionnent aussi dans le navigateur. Ouvre `index.html` avec `languages.js` et `studio.css` dans le même répertoire.
-- **Essais** utilise des données fictives. Les changements par lots, les raccourcis et les icônes par défaut y restent simulés.
+- La vue **Avant et après** montre le dossier sélectionné avant toute écriture. **Retour** conserve ton travail sans modifier le dossier. En cas de refus, consulte l’historique de protection dans **Sécurité Windows**.
 - L’application Windows modifie un dossier local à la fois. Les emplacements protégés, les racines de disque, les liens de dossier et les dossiers avec un autre `desktop.ini` peuvent être refusés. Si Windows bloque l’écriture, exporte un ICO et utilise les propriétés du dossier.
 
 <details>

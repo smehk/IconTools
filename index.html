@@ -135,6 +135,8 @@ click('studioTab',studio);
 render();surfaceView(true);studio()}
 let studioDraft=null;
 const desktop=window.chrome?.webview;
+if(desktop)document.body.classList.add('native');
+
 function studio(){
  switchView(false);apps=false;sel=new Set([0]);prepare();editor([0],false,true)
 }
@@ -424,10 +426,10 @@ closeBox();render();say(n+' icône'+(n>1?'s':'')+(reset?' restaurée':' modifié
 function editor(ids,returning,studioMode=false){
 let i=ids[0],item=items[i],batch=ids.length>1,prior=jobs.find(j=>j.i===i)?.d;
 draft={...prefs,...(batch?{img:null,alone:apps}:prior||item.current||propose(i)||{img:null,alone:apps})};
-if(studioMode)draft=studioDraft||{...prefs,color:prefs.color||(!prefs.initialized?'#559fff':''),img:logos[0],size:prefs.size,y:prefs.y};
+if(studioMode)draft=studioDraft||{...prefs,img:null,size:prefs.size,y:prefs.y};
 let d=draft;if(batch&&apps){d.size=100;d.y=50}
 let files=[...new Map(ids.flatMap(k=>items[k].files).map(f=>[f.name,f])).values()];
-if(studioMode)files=logos.map((img,i)=>({img,name:names[i]}));
+if(studioMode)files=[];
 if(d.img&&!files.some(f=>f.img===d.img))files.push({name:'Import',img:d.img});
 let title=studioMode?'Mon icône':batch?ids.length+(apps?' raccourcis':' dossiers'):item.name;
 box('edit','<div class="editor"><div class="left"><canvas id="hero" width="256" height="256" aria-label="Aperçu déplaçable"></canvas><h2>'+title+'</h2><small>Glisser pour déplacer · Molette pour zoomer</small><div class="samples">'+[16,32,48,64].map(n=>'<small><canvas id="s'+n+'"></canvas>'+n+' px</small>').join('')+'</div>'+btn('retouch','Retoucher','solid','scan')+'<div id="variants"></div></div><div class="form"><div class="row seg" '+(apps?'hidden':'')+'>'+btn('base','Dossier','','folder')+btn('solo','Image seule','','image')+'</div><div id="colors"><h3>Couleur du dossier</h3><div id="palette" class="row palette"></div><div class="row custom"><input aria-label="Code couleur" id="hex" maxlength="7" placeholder="#FFCF49">'+btn('autoColor','Depuis le logo','solid')+'</div></div><h3 class="row"><span class="grow">Logo</span>'+btn('import','Importer','accent','image')+'</h3><div class="logos" id="logos"></div><small>Dépose une image ou colle-la avec Ctrl + V.</small><div class="note" id="note"></div><label><input id="cut" type="checkbox">Retirer le fond blanc</label><h3 class="row">Taille du logo<span class="grow"></span><output class="accent" id="size"></output></h3><div class="row"><input type="range" id="slider" min="10" max="100" aria-label="Taille du logo">'+btn('center','','solid','scan')+'</div><label style="margin-top:13px"><input type="checkbox" id="keep">Mémoriser la taille et la position</label></div></div>',btn('cancel',returning?'Retour':'Annuler')+btn('reset','Original','','undo')+'<span class="grow"></span>'+'<div class="download">'+btn('export','ICO','solid','down')+'<button id="formats" class="solid" title="Autres formats" aria-label="Autres formats" aria-expanded="false" aria-controls="formatsList">'+icon('next')+'</button><div id="formatsList" hidden>'+btn('png','PNG')+btn('webp','WebP')+btn('jpg','JPEG · fond blanc')+'</div></div>'+btn('next',returning?'Valider':'Voir le résultat','primary','arrow'));
@@ -435,9 +437,10 @@ if(studioMode){
  studioDraft=d;
  dlg.classList.add('studio');
  dlg.querySelector('header small').replaceWith();
- $('close').outerHTML=languageMenu()+btn('sandbox','Essais','solid','apps');
- click('sandbox',()=>{closeBox();switchView(false);surfaceView(false)});
- $('cancel').outerHTML='<span id="credit">GitHub · @smehk</span>';
+ $('close').outerHTML=languageMenu();
+ $('cancel').remove();
+ dlg.oncancel=e=>e.preventDefault();
+ dlg.querySelector('header').insertAdjacentHTML('beforeend',windowButtons());
  $('next').hidden=!desktop;
  if(desktop){
   $('reset').insertAdjacentHTML('afterend',btn('undoFolder','Restaurer l’original','','undo'));
@@ -456,7 +459,7 @@ $('pip').title='Pipette';click('pip',async()=>{if(!window.EyeDropper)return $('p
 $('picker').oninput=e=>color(e.target.value);$('hex').onchange=e=>{let v=e.target.value.replace('#','');if(/^[0-9a-f]{6}$/i.test(v))color('#'+v);else draw()};
 click('autoColor',()=>{if(!d.img)return;let c=canvas(40),ctx=c.getContext('2d');ctx.drawImage(d.img,0,0,40,40);let p=ctx.getImageData(0,0,40,40).data,bins={};for(let j=0;j<p.length;j+=4)if(p[j+3]>128){let rgb=[...p.slice(j,j+3)],id=rgb.map(v=>v>>5).join(''),bin=bins[id]??={rgb,score:0};bin.score+=.02+(Math.max(...rgb)-Math.min(...rgb))/255}
 let top=Object.values(bins).sort((a,b)=>b.score-a.score)[0];if(top)color('#'+top.rgb.map(v=>v.toString(16).padStart(2,'0')).join(''))});
-function refreshLogos(){$('logos').replaceChildren();if(!apps){$('logos').innerHTML=btn('none','Aucun','solid','ban');$('none').title='Aucun';$('none').ariaLabel='Aucun';click('none',()=>{d.img=null;d.alone=false;draw()})}
+function refreshLogos(){$('logos').replaceChildren();$('logos').hidden=studioMode&&!files.length;if(!apps){$('logos').innerHTML=btn('none','Aucun','solid','ban');$('none').title='Aucun';$('none').ariaLabel='Aucun';click('none',()=>{d.img=null;d.alone=false;draw()})}
 files.forEach(f=>{let b=document.createElement('button');b.className='solid';b.title=f.name;b.append(f.img.cloneNode());if(files.length<=2)b.append(document.createTextNode(f.name.replace('.exe','').slice(0,15)));b.onclick=()=>{d.img=f.img;draw()};$('logos').append(b)})}
 draw=()=>{
 $('colors').hidden=d.alone;$('solo').classList.toggle('chosen',!!d.alone);$('base').classList.toggle('chosen',!d.alone);$('slider').value=d.size;$('size').value=d.size+' %';$('hex').value=d.color||'#FFCF49';$('picker').value=d.color||'#ffcf49';
@@ -592,5 +595,55 @@ function rulePanel(initial='Dossier rempli'){
  click('testRule',()=>{added=active();show()});change()
 }
 click('rules',()=>rulePanel());
+function windowButtons(){
+ if(!desktop)return '';
+ return '<button class="winMin" aria-label="Réduire" title="Réduire"><svg viewBox="0 0 16 16"><path d="M2 8h12"/></svg></button><button class="winClose" aria-label="Fermer" title="Fermer">'+icon('x')+'</button>'
+}
+if(desktop){
+ const reviewBox=document.createElement('dialog');
+ reviewBox.id='confirmFolder';
+ reviewBox.innerHTML='<header>'+brand+'IconTools<span class="grow"></span>'+windowButtons()+'</header>'+
+ '<section><h2 id="confirmTitle">Avant et après</h2><p id="folderPath" dir="auto"></p>'+
+ '<div class="comparison"><figure><img id="beforeIcon" alt=""><figcaption>Avant</figcaption></figure>'+icon('arrow')+
+ '<figure><img id="afterIcon" alt=""><figcaption>Après</figcaption></figure></div>'+
+ '<p id="folderStatus" role="status"></p><button id="protection" class="solid" hidden>Sécurité Windows</button><small id="exePath" hidden></small></section>'+
+ '<footer>'+btn('returnEditor','Retour','solid')+'<span class="grow"></span>'+btn('confirmWrite','Appliquer','primary','all')+'</footer>';
+ document.body.append(reviewBox);
+ $('touchup').querySelector('header').insertAdjacentHTML('beforeend',windowButtons());
+ document.addEventListener('click',e=>{
+  if(e.target.closest('.winMin'))desktop.postMessage('minimize');
+  if(e.target.closest('.winClose'))desktop.postMessage('close')
+ });
+ document.addEventListener('mousedown',e=>{
+  if(e.button===0&&e.target.closest('header')&&!e.target.closest('button,select,input')){
+   e.preventDefault();desktop.postMessage('drag')
+  }
+ });
+ click('protection',()=>desktop.postMessage('protection'));
+ click('returnEditor',()=>reviewBox.close());
+ reviewBox.onclose=()=>desktop.postMessage('cancel');
+ click('confirmWrite',()=>{$('confirmWrite').disabled=true;desktop.postMessage('confirm')});
+ desktop.addEventListener('message',e=>{
+  const [kind,path,before,after,exe]=e.data.split('\n');
+  if(kind==='preview'||kind==='restore'){
+   $('folderPath').textContent=path;
+   $('beforeIcon').src=before||images.f256.src;
+   $('afterIcon').src=after||$('hero').toDataURL();
+   $('confirmWrite').textContent=kind==='restore'?'Restaurer':'Appliquer';
+   $('confirmWrite').hidden=false;$('confirmWrite').disabled=false;
+   $('folderStatus').textContent='';$('folderStatus').className='';
+   $('protection').hidden=$('exePath').hidden=true;
+   $('exePath').textContent=exe||'';
+   reviewBox.showModal();$('returnEditor').focus();return
+  }
+  const text={done:'Icône mise à jour. Actualise l’Explorateur si nécessaire.',protected:'Écriture refusée. Vérifie les droits du dossier et l’historique de protection. Si Windows a bloqué IconTools, autorise uniquement cette application dans l’accès contrôlé aux dossiers, puis réessaie.',conflict:'Ce dossier contient déjà une configuration que ne gère pas IconTools. Elle a été conservée.',missing:'Aucune icône IconTools à restaurer dans ce dossier.',invalid:'Choisis un dossier local accessible, hors racine et sans lien symbolique.',error:'Écriture impossible. Vérifie que le dossier existe et que ses fichiers sont disponibles.'};
+  if(!text[kind])return;
+  $('folderStatus').textContent=text[kind];$('folderStatus').className=kind;
+  $('protection').hidden=$('exePath').hidden=kind!=='protected';
+  $('confirmWrite').disabled=false;
+  $('confirmWrite').hidden=!['protected','error'].includes(kind);
+  if(!reviewBox.open){$('confirmWrite').hidden=true;reviewBox.showModal()}
+ })
+}
 init().catch(e=>{$('hint').textContent='Impossible de charger les images.';console.error(e)});
 </script></html>
