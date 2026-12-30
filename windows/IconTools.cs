@@ -8,68 +8,9 @@ using Microsoft.Win32;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly:System.Reflection.AssemblyVersion("0.2.1.0")]
+[assembly:System.Reflection.AssemblyVersion("0.3.0.0")]
 [assembly:System.Reflection.AssemblyCompany("smehk")]
 [assembly:System.Reflection.AssemblyProduct("IconTools")]
-
-static class FolderIcon {
-    const string Prefix = "[.ShellClassInfo]\r\nIconResource=";
-    const string Name = ".icontools.ico";
-    [DllImport("shell32.dll",CharSet=CharSet.Unicode)]
-    static extern void SHChangeNotify(uint evt,uint flags,string path,IntPtr other);
-    static string Contents(bool readOnly){
-        return Prefix+Name+",0\r\n[IconTools]\r\nReadOnly="+(readOnly?"1":"0")+"\r\n";
-    }
-    static void Write(string file,byte[] data){
-        using(var stream=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
-            try{stream.Write(data,0,data.Length);stream.Flush();}
-            catch{stream.Close();File.Delete(file);throw;}
-        }
-        File.SetAttributes(file,FileAttributes.Hidden|FileAttributes.System);
-    }
-    public static void Change(string folder,byte[] icon){
-        string path=Path.GetFullPath(folder);
-        var flags=File.GetAttributes(path);
-        if((flags&FileAttributes.ReparsePoint)!=0 || path.Length<=Path.GetPathRoot(path).Length || path.StartsWith(@"\\"))
-            throw new IOException("invalid");
-        string ini=Path.Combine(path,"desktop.ini"),ico=Path.Combine(path,Name);
-        bool ro=(flags&FileAttributes.ReadOnly)!=0;
-        bool existing=File.Exists(ini);
-        if(existing || File.Exists(ico)){
-            foreach(string file in new[]{ini,ico}){
-                if(!File.Exists(file) || (File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0)
-                    throw new IOException("conflict");
-            }
-            if(new FileInfo(ini).Length>512)throw new IOException("conflict");
-            string current=File.ReadAllText(ini);
-            ro=current==Contents(true);
-            if(current!=Contents(ro))throw new IOException("conflict");
-        }
-        if(icon==null){
-            if(!existing)throw new IOException("missing");
-            File.Delete(ini);File.Delete(ico);
-            if(!ro)File.SetAttributes(path,flags&~FileAttributes.ReadOnly);
-        }else{
-            if(icon.Length<166 || icon.Length>2000000 || BitConverter.ToUInt32(icon,0)!=65536 || BitConverter.ToUInt16(icon,4)!=10)
-                throw new InvalidDataException();
-            if(existing){
-                string temp=ico+"."+Guid.NewGuid().ToString("N");
-                Write(temp,icon);
-                try{File.Replace(temp,ico,null);}finally{if(File.Exists(temp))File.Delete(temp);}
-            }else{
-                Write(ico,icon);
-                try{
-                    string text=Contents(ro);
-                    Write(ini,Encoding.Unicode.GetBytes("\uFEFF"+text));
-                    try{File.SetAttributes(path,flags|FileAttributes.ReadOnly);}
-                    catch{File.Delete(ini);throw;}
-                }catch{File.Delete(ico);throw;}
-            }
-        }
-        SHChangeNotify(0x2000,0x0005,path,IntPtr.Zero);
-        SHChangeNotify(0x1000,0x0005,Path.GetDirectoryName(path),IntPtr.Zero);
-    }
-}
 
 class IconTools : Form {
     readonly WebView2 view=new WebView2();
@@ -167,6 +108,43 @@ class IconTools : Form {
         }catch{return "";}
         finally{if(bitmap!=IntPtr.Zero)DeleteObject(bitmap);if(factory!=null)Marshal.ReleaseComObject(factory);}
     }
+    string pendingEdit;
+    System.Threading.CancellationTokenSource search;
+    string ChooseFolder(){
+        using(var picker=new FolderBrowserDialog()){
+            picker.ShowNewFolderButton=false;
+            picker.Description=T("Choose a local folder","Choisis un dossier local","Elige una carpeta local");
+            return picker.ShowDialog(this)==DialogResult.OK?picker.SelectedPath:null;
+        }
+    }
+    void Search(string folder,bool loadEdit){
+        FolderIcon.Validate(folder);
+        target=folder;
+        if(search!=null)search.Cancel();
+        search=new System.Threading.CancellationTokenSource();
+        var token=search.Token;
+        string edit="",image="";
+        try{image=FolderIcon.Read(folder,out edit);}
+        catch(IOException){}catch(UnauthorizedAccessException){}
+        Reply("selected\n"+folder+"\n"+(loadEdit?image:"")+"\n"+(loadEdit?edit:""));
+        Action<string> send=delegate(string value){
+            if(token.IsCancellationRequested || !IsHandleCreated)return;
+            try{BeginInvoke(new Action(()=>{
+                if(!token.IsCancellationRequested && !IsDisposed)Reply(value);
+            }));}catch(InvalidOperationException){}
+        };
+        var thread=new System.Threading.Thread(new System.Threading.ThreadStart(delegate{
+            try{FolderSearch.Run(folder,token,Preview,send);}
+            catch(Exception){send("partial");}
+        }));
+        thread.IsBackground=true;
+        thread.SetApartmentState(System.Threading.ApartmentState.STA);
+        thread.Start();
+    }
+    protected override void OnFormClosed(FormClosedEventArgs e){
+        if(search!=null)search.Cancel();
+        base.OnFormClosed(e);
+    }
     string pending;
     byte[] pendingIcon;
     void Reply(string message){view.CoreWebView2.PostWebMessageAsString(message);}
@@ -175,7 +153,7 @@ class IconTools : Form {
             if(msg=="close"){Close();return;}
             if(msg=="minimize"){WindowState=FormWindowState.Minimized;return;}
             if(msg=="drag"){ReleaseCapture();SendMessage(Handle,0xA1,(IntPtr)2,IntPtr.Zero);return;}
-            if(msg=="cancel"){pending=null;pendingIcon=null;return;}
+            if(msg=="cancel"){pending=null;pendingIcon=null;pendingEdit=null;return;}
             if(msg=="protection"){
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("windowsdefender://ransomwareprotection"){UseShellExecute=true});
                 return;
@@ -187,23 +165,40 @@ class IconTools : Form {
             if(msg=="confirm"){
                 if(pending==null)return;
                 if(!Directory.Exists(pending)){Reply("invalid");return;}
-                FolderIcon.Change(pending,pendingIcon);
-                pending=null;pendingIcon=null;Reply("done");return;
+                FolderIcon.Change(pending,pendingIcon,pendingEdit);
+                pending=null;pendingIcon=null;pendingEdit=null;Reply("done");return;
+            }
+            if(msg=="scan"){
+                if(target!=null)Search(target,true);
+                return;
+            }
+            if(msg=="pick"){
+                string selected=ChooseFolder();
+                if(selected!=null)Search(selected,true);
+                return;
+            }
+            if(msg=="rescan"){
+                if(target!=null)Search(target,false);
+                return;
             }
             bool restore=msg=="restore";
             if(!restore&&!msg.StartsWith("folder:"))return;
             string folder=target;
             if(folder==null){
-                using(var picker=new FolderBrowserDialog()){
-                    picker.ShowNewFolderButton=false;
-                    picker.Description=T("Choose a local folder","Choisis un dossier local","Elige una carpeta local");
-                    if(picker.ShowDialog(this)!=DialogResult.OK)return;
-                    folder=picker.SelectedPath;
-                }
+                folder=ChooseFolder();
+                if(folder==null)return;
+                Search(folder,false);
             }
-            pendingIcon=restore?null:Convert.FromBase64String(msg.Substring(7));
+            FolderIcon.Validate(folder);
+            string[] parts=msg.Split('\n');
+            pendingIcon=restore?null:Convert.FromBase64String(parts[0].Substring(7));
+            pendingEdit=parts.Length==2?parts[1]:null;
+            string before="",unused;
+            try{before=FolderIcon.Read(folder,out unused);}
+            catch(IOException ex){if(ex.Message!="conflict")throw;}
+            if(before=="")before=Preview(folder);
             pending=folder;
-            Reply((restore?"restore":"preview")+"\n"+folder+"\n"+Preview(folder)+"\n"+
+            Reply((restore?"restore":"preview")+"\n"+folder+"\n"+before+"\n"+
                 (restore?Preview(Application.StartupPath):"")+"\n"+Application.ExecutablePath);
         }catch(UnauthorizedAccessException){Reply("protected");}
         catch(IOException ex){

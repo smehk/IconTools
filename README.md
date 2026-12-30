@@ -6,8 +6,8 @@
 
 ![Six custom folder designs](assets/examples.png)
 
-<p align="center"><a href="https://github.com/smehk/IconTools/releases/download/v0.2.1/IconTools-0.2.1-Setup-x64.exe"><img src="assets/setup.svg" width="268" alt="Download for Windows"></a></p>
-<p align="center"><a href="https://github.com/smehk/IconTools/releases/download/v0.2.1/IconTools-0.2.1-Windows-x64.zip">Portable ZIP</a> · <a href="https://github.com/smehk/IconTools/releases/tag/v0.2.1">Release notes</a> · Created by <a href="https://github.com/smehk">@smehk</a></p>
+<p align="center"><a href="https://github.com/smehk/IconTools/releases/download/v0.3.0/IconTools-0.3.0-Setup-x64.exe"><img src="assets/setup.svg" width="268" alt="Download for Windows"></a></p>
+<p align="center"><a href="https://github.com/smehk/IconTools/releases/download/v0.3.0/IconTools-0.3.0-Windows-x64.zip">Portable ZIP</a> · <a href="https://github.com/smehk/IconTools/releases/tag/v0.3.0">Release notes</a> · Created by <a href="https://github.com/smehk">@smehk</a></p>
 
 ## Features
 
@@ -64,9 +64,17 @@ To keep the controller’s white shell, start with **Remove white background**. 
 
 Choose English, French or Spanish in the installer. Switch languages anytime in the editor. Launch IconTools from Start or, if you enabled the context menu, right-click a folder and select **Show more options → IconTools**.
 
+### Find a logo or edit an icon again
+
+Right-click the folder or use **Choose folder**. IconTools searches the folder and its subfolders for images and application icons without running the programs. Hover over a suggestion to see its path and click to use it. The button beside the folder name scans again.
+
+Search shows up to 32 suggestions. It skips links, offline files and images larger than 8 MiB. Use **Import** if a large folder returns partial results.
+
+Starting with version 0.3, the latest composition for each folder is stored locally in `%LOCALAPPDATA%\IconTools\Edits`, including the logo, retouches and settings. **Restore original** clears that composition. If the folder moves, the saved composition is missing or the icon predates this version, it opens as a single image. Choose **Folder** or select another logo to rebuild it.
+
 ### What changes in your folder
 
-Check the path and preview in **Before and after**. **Back** keeps your edits without changing the folder. When you confirm with **Apply**, IconTools saves the image in `.icontools.ico` and tells Windows where to find it through `desktop.ini`.
+Check the path and preview in **Before and after**. **Back** keeps your edits without changing the folder. When you confirm with **Apply**, IconTools saves the image in `.icontools-….ico` and tells Windows where to find it through `desktop.ini`.
 
 > [!NOTE]
 > These two hidden files keep your icon in place after uninstalling. If you want the original icon back, use **Restore original** before uninstalling IconTools.

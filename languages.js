@@ -1,5 +1,14 @@
 // French source strings, English, Spanish. Keep form values independent of display labels.
-const messages = new Map(`Réduire|Minimize|Minimizar
+const messages = new Map(`Choisir un dossier|Choose folder|Elegir carpeta
+Relancer la recherche|Scan again|Volver a buscar
+Ancienne icône aplatie. Choisis un logo pour repartir du dossier.|This icon is a single image. Pick a logo to start with a folder.|Este icono es una sola imagen. Elige un logo para volver a la carpeta.
+Icône actuelle|Current icon|Icono actual
+Logo enregistré|Saved logo|Logo guardado
+Recherche…|Searching…|Buscando…
+Recherche partielle|Partial results|Resultados parciales
+Dossier et sous-dossiers|Folder and subfolders|Carpeta y subcarpetas
+Aucun autre logo trouvé|No other logos found|No hay otros logos
+Réduire|Minimize|Minimizar
 Avant|Before|Antes
 Après|After|Después
 Sécurité Windows|Windows Security|Seguridad de Windows

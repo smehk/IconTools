@@ -459,9 +459,142 @@ $('pip').title='Pipette';click('pip',async()=>{if(!window.EyeDropper)return $('p
 $('picker').oninput=e=>color(e.target.value);$('hex').onchange=e=>{let v=e.target.value.replace('#','');if(/^[0-9a-f]{6}$/i.test(v))color('#'+v);else draw()};
 click('autoColor',()=>{if(!d.img)return;let c=canvas(40),ctx=c.getContext('2d');ctx.drawImage(d.img,0,0,40,40);let p=ctx.getImageData(0,0,40,40).data,bins={};for(let j=0;j<p.length;j+=4)if(p[j+3]>128){let rgb=[...p.slice(j,j+3)],id=rgb.map(v=>v>>5).join(''),bin=bins[id]??={rgb,score:0};bin.score+=.02+(Math.max(...rgb)-Math.min(...rgb))/255}
 let top=Object.values(bins).sort((a,b)=>b.score-a.score)[0];if(top)color('#'+top.rgb.map(v=>v.toString(16).padStart(2,'0')).join(''))});
-function refreshLogos(){$('logos').replaceChildren();$('logos').hidden=studioMode&&!files.length;if(!apps){$('logos').innerHTML=btn('none','Aucun','solid','ban');$('none').title='Aucun';$('none').ariaLabel='Aucun';click('none',()=>{d.img=null;d.alone=false;draw()})}
-files.forEach(f=>{let b=document.createElement('button');b.className='solid';b.title=f.name;b.append(f.img.cloneNode());if(files.length<=2)b.append(document.createTextNode(f.name.replace('.exe','').slice(0,15)));b.onclick=()=>{d.img=f.img;draw()};$('logos').append(b)})}
+let flat=false,revision=0,scanId=0;
+function setSource(img){
+ if(img!==d.img)delete d.fix;
+ if(flat && img!==d.img){
+  Object.assign(d,defaults,prefs,{alone:false,variant:'original'});
+  flat=false;
+ }
+ d.img=img;
+ if(!img)d.alone=false;
+ $('cut').checked=!!d.cut;
+ if($('flatHint'))$('flatHint').hidden=!flat;
+ draw()
+}
+function snapshot(){
+ const {size,x,y,color,variant,alone,cut}=d;
+ const fixed=correction(d);
+ return JSON.stringify({size,x,y,color,variant,alone,cut,flat,
+  image:d.img?.src||'',full:fixed?.full.toDataURL(),crop:fixed?.crop.toDataURL()})
+}
+async function reopen(image,recipe,id){
+ const stamp=revision;
+ let saved;
+ try{
+  const data=JSON.parse(recipe);
+  const png=src=>{
+   if(typeof src!=='string'||!src.startsWith('data:image/png;base64,'))throw Error();
+   return load(src)
+  };
+  if(![data.x,data.y,data.size].every(v=>Number.isFinite(v)&&v>=0&&v<=100)||data.size<10)throw Error();
+  if(data.color!==''&&!/^#[\da-f]{6}$/i.test(data.color))throw Error();
+  const img=data.image?await png(data.image):null;
+  saved={img,flat:!!data.flat,x:data.x,y:data.y,size:data.size,color:data.color,cut:!!data.cut,alone:!!data.alone,
+    variant:['mono','duo','vivid'].includes(data.variant)?data.variant:'original'};
+  if(data.full&&img){
+   const full=await png(data.full),crop=await png(data.crop);
+   saved.fix={source:img,cut:saved.cut,full,crop}
+  }
+ }catch{
+  try{saved={img:await load(image),alone:true,size:100,x:50,y:50,cut:false,color:'',variant:'original'}}
+  catch{return}
+  saved.flat=true
+ }
+ if(id!==scanId||stamp!==revision)return;
+ flat=!!saved.flat;
+ delete d.fix;
+ Object.assign(d,saved);
+ if(d.img)files.unshift({name:flat?'Icône actuelle':'Logo enregistré',img:d.img,stored:true,legacy:flat});
+ if($('flatHint'))$('flatHint').hidden=!flat;
+ $('cut').checked=d.cut;
+ refreshLogos();draw()
+}
+async function thumbnail(src){
+ const img=await load(src);
+ if(!img.width||!img.height||img.width*img.height>40000000)throw Error();
+ const c=canvas(512),scale=Math.min(1,512/Math.max(img.width,img.height));
+ c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ return load(c.toDataURL())
+}
+function folderSources(){
+ const header=dlg.querySelector('header');
+ header.querySelector('select').insertAdjacentHTML('beforebegin',
+  btn('pickTarget','Choisir un dossier','solid','folder')+btn('rescan','','','undo'));
+ $('pickTarget').title='Choisir un dossier';
+ $('rescan').hidden=true;$('rescan').title=$('rescan').ariaLabel='Relancer la recherche';
+ click('pickTarget',()=>desktop.postMessage('pick'));
+ click('rescan',()=>desktop.postMessage('rescan'));
+ $('import').parentElement.before(Object.assign(document.createElement('small'),{id:'flatHint',textContent:'Ancienne icône aplatie. Choisis un logo pour repartir du dossier.',hidden:true}));
+ $('import').before(Object.assign(document.createElement('small'),{id:'found',role:'status'}));
+ let queue=Promise.resolve(),found=0;
+ desktop.addEventListener('message',e=>{
+  const [type,name,src,recipe]=e.data.split('\n');
+  if(type==='selected'){
+   const id=++scanId;
+   $('pickTarget').lastChild.textContent=name.split('\\').filter(Boolean).pop();
+   $('pickTarget').title=name;$('rescan').hidden=false;
+   $('found').textContent='Recherche…';found=0;
+   files=files.filter(f=>!f.detected||f.img===d.img);
+   if(src){
+    files=files.filter(f=>!f.stored);
+    flat=false;$('flatHint').hidden=true
+   }
+   refreshLogos();
+   queue=src?reopen(src,recipe,id):Promise.resolve();
+  }
+  if(type==='candidate'){
+   const id=scanId;
+   queue=queue.then(async()=>{
+    if(id!==scanId)return;
+    const img=await thumbnail(src);
+    if(id!==scanId)return;
+    const same=files.find(f=>f.img.src===img.src);
+    if(same){
+     if(same.stored){same.name=name;found++;refreshLogos()}
+     return
+    }
+    files.push({name,img,detected:true});found++;
+    refreshLogos()
+   }).catch(()=>{})
+  }
+  if(type==='complete'||type==='partial'){
+   const id=scanId;
+   queue.then(()=>{
+    if(id!==scanId)return;
+    $('found').textContent=type==='partial'?'Recherche partielle':found?'Dossier et sous-dossiers':'Aucun autre logo trouvé'
+   })
+  }
+ });
+ desktop.postMessage('scan')
+}
+function refreshLogos(){
+ const bar=$('logos'),scroll=bar.scrollTop;
+ bar.replaceChildren();bar.hidden=studioMode&&!files.length;
+ if(!apps){
+  bar.innerHTML=btn('none','Aucun','solid','ban');
+  $('none').title='Aucun';$('none').ariaLabel='Aucun';
+  click('none',()=>setSource(null))
+ }
+ for(const f of files){
+  const b=document.createElement('button');
+  b.className='solid';b.title=f.name;b.ariaLabel=f.name;
+  b.append(f.img.cloneNode());
+  if(!studioMode&&files.length<=2)b.append(document.createTextNode(f.name.replace('.exe','').slice(0,15)));
+  b.classList.toggle('selected',f.img===d.img);
+  b.onclick=()=>{if(f.legacy){
+    flat=true;Object.assign(d,{size:100,x:50,y:50,alone:true,variant:'original',cut:false,img:f.img})
+   }
+   setSource(f.img)
+  };
+  bar.append(b)
+ }
+ if($('none'))$('none').classList.toggle('selected',!d.img);
+ bar.scrollTop=scroll
+}
 draw=()=>{
+revision++;
 $('colors').hidden=d.alone;$('solo').classList.toggle('chosen',!!d.alone);$('base').classList.toggle('chosen',!d.alone);$('slider').value=d.size;$('size').value=d.size+' %';$('hex').value=d.color||'#FFCF49';$('picker').value=d.color||'#ffcf49';
 [...$('palette').children].forEach((el,k)=>el.classList.toggle('pick',k<8?palette[k]===d.color:k===8&&!palette.includes(d.color)));
 [...$('logos').children].forEach((el,k)=>el.classList.toggle('selected',!apps&&!k?!d.img:files[k-(apps?0:1)]?.img===d.img));
@@ -490,14 +623,15 @@ function resizeWithWheel(e){
  move(d.x,d.y)
 }
 for(let el of [hero,$('slider')])el.addEventListener('wheel',resizeWithWheel,{passive:false});
-click('retouch',()=>retouch(d));click('center',()=>move(50,50));click('solo',()=>{d.alone=true;draw()});click('base',()=>{d.alone=false;draw()});
+click('retouch',()=>retouch(d));click('center',()=>move(50,50));click('solo',()=>{d.alone=true;draw()});click('base',()=>{if(flat)return setSource(null);d.alone=false;draw()});
 $('cut').onchange=e=>{d.cut=e.target.checked;draw()};$('keep').onchange=e=>d.keep=e.target.checked;
-click('import',()=>$('file').click());backTo=async file=>{if(!file||stage!=='edit')return;let url=URL.createObjectURL(file);try{let img=await load(url);if(draft!==d||stage!=='edit')return;if(!img.width||!img.height)throw Error();let c=canvas(512),ratio=Math.min(1,512/Math.max(img.width,img.height));c.width=Math.max(1,Math.round(img.width*ratio));c.height=Math.max(1,Math.round(img.height*ratio));c.getContext('2d').drawImage(img,0,0,c.width,c.height);d.img=await load(c.toDataURL());files.push({name:'Import',img:d.img});refreshLogos();draw()}catch{$('note').textContent='Image illisible. Essaie un PNG ou un JPEG.'}finally{URL.revokeObjectURL(url)}};
-click('reset',()=>{delete d.fix;delete d.variant;Object.assign(d,original(i));$('cut').checked=false;$('keep').checked=d.keep;draw()});if(!studioMode)click('cancel',returning?review:closeBox);
+click('import',()=>$('file').click());backTo=async file=>{if(!file||stage!=='edit')return;let url=URL.createObjectURL(file);try{const normalized=await thumbnail(url);if(draft!==d||stage!=='edit')return;files.unshift({name:file.name||'Import',img:normalized});setSource(normalized);refreshLogos();$('logos').scrollTop=0}catch{$('note').textContent='Image illisible. Essaie un PNG ou un JPEG.'}finally{URL.revokeObjectURL(url)}};
+click('reset',()=>{flat=false;if($('flatHint'))$('flatHint').hidden=true;delete d.fix;delete d.variant;Object.assign(d,original(i),{alone:apps});$('cut').checked=false;$('keep').checked=d.keep;draw()});if(!studioMode)click('cancel',returning?review:closeBox);
 click('next',async()=>{if(studioMode){
  remember(d);
  const reader=new FileReader();
- reader.onload=()=>desktop.postMessage('folder:'+reader.result.split(',')[1]);
+ const edit=snapshot();
+ reader.onload=()=>desktop.postMessage('folder:'+reader.result.split(',')[1]+'\n'+edit);
  reader.readAsDataURL(makeIcon(d));return
 }chosen=d;for(let j of jobs)if(ids.includes(j.i)){j.d=d;j.enabled=true;j.custom=true}review()});
 const formats=$('formats'),list=$('formatsList');
@@ -516,7 +650,7 @@ for(const type of ['png','webp','jpg'])click(type,async()=>{
  if(!blob||blob.type!==mime){$('note').textContent='Ce format est indisponible dans ce navigateur.';return}
  remember(d);download(blob,(studioMode?'IconTools':title)+'.'+type)
 });
-click('export',()=>{toggleFormats(false);remember(d);download(makeIcon(d),studioMode?'IconTools.ico':title+'.ico')});refreshLogos();draw()}
+click('export',()=>{toggleFormats(false);remember(d);download(makeIcon(d),studioMode?'IconTools.ico':title+'.ico')});refreshLogos();draw();if(studioMode&&desktop)folderSources()}
 $('file').onchange=e=>{backTo(e.target.files[0]);e.target.value=''};
 document.addEventListener('paste',e=>{if(!$('touchup').open&&dlg.open&&stage==='edit'&&e.clipboardData.files.length){e.preventDefault();backTo(e.clipboardData.files[0])}});
 document.ondragover=e=>{e.preventDefault();if(!$('touchup').open&&dlg.open&&stage==='edit')dlg.classList.add('drag')};
@@ -624,6 +758,7 @@ if(desktop){
  reviewBox.onclose=()=>desktop.postMessage('cancel');
  click('confirmWrite',()=>{$('confirmWrite').disabled=true;desktop.postMessage('confirm')});
  desktop.addEventListener('message',e=>{
+  if(!/^(preview|restore|done|protected|conflict|missing|invalid|error)(\n|$)/.test(e.data))return;
   const [kind,path,before,after,exe]=e.data.split('\n');
   if(kind==='preview'||kind==='restore'){
    $('folderPath').textContent=path;

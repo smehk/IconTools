@@ -6,8 +6,8 @@
 
 ![Six dossiers personnalisés](assets/examples.png)
 
-<p align="center"><a href="https://github.com/smehk/IconTools/releases/download/v0.2.1/IconTools-0.2.1-Setup-x64.exe"><img src="assets/setup-fr.svg" width="268" alt="Télécharger pour Windows"></a></p>
-<p align="center"><a href="https://github.com/smehk/IconTools/releases/download/v0.2.1/IconTools-0.2.1-Windows-x64.zip">ZIP portable</a> · <a href="https://github.com/smehk/IconTools/releases/tag/v0.2.1">Notes de version</a> · Créé par <a href="https://github.com/smehk">@smehk</a></p>
+<p align="center"><a href="https://github.com/smehk/IconTools/releases/download/v0.3.0/IconTools-0.3.0-Setup-x64.exe"><img src="assets/setup-fr.svg" width="268" alt="Télécharger pour Windows"></a></p>
+<p align="center"><a href="https://github.com/smehk/IconTools/releases/download/v0.3.0/IconTools-0.3.0-Windows-x64.zip">ZIP portable</a> · <a href="https://github.com/smehk/IconTools/releases/tag/v0.3.0">Notes de version</a> · Créé par <a href="https://github.com/smehk">@smehk</a></p>
 
 ## Fonctionnalités
 
@@ -64,9 +64,17 @@ Pour garder le blanc de la manette, commence par **Retirer le fond blanc**. L’
 
 Choisis le français, l’anglais ou l’espagnol dans l’installateur. Tu peux changer de langue dans l’éditeur. Ouvre IconTools depuis le menu Démarrer ou, si tu as activé le menu contextuel, fais un clic droit sur un dossier puis choisis **Afficher plus d’options → IconTools**.
 
+### Retrouver un logo ou modifier une icône
+
+Ouvre le dossier par clic droit ou utilise **Choisir un dossier**. IconTools recherche les images et les icônes des applications dans le dossier et ses sous-dossiers, sans lancer les programmes. Survole une proposition pour voir son chemin, puis clique dessus pour la réutiliser. Le bouton à côté du nom du dossier relance la recherche.
+
+La recherche affiche jusqu’à 32 propositions. Elle ignore les liens, les fichiers hors connexion et les images de plus de 8 Mio. Sur un dossier volumineux, utilise **Importer** si un fichier manque.
+
+Depuis la version 0.3, le dernier montage de chaque dossier est conservé localement dans `%LOCALAPPDATA%\IconTools\Edits` avec le logo, les retouches et les réglages. **Restaurer l’original** efface ce montage. Si le dossier a changé de chemin, si le montage manque ou si l’icône vient d’une ancienne version, elle s’ouvre comme une image unique. Choisis **Dossier** ou un autre logo pour la recomposer.
+
 ### Ce qui change dans ton dossier
 
-Dans **Avant et après**, vérifie le chemin et l’aperçu. **Retour** conserve tes réglages sans toucher au dossier. Quand tu confirmes avec **Appliquer**, IconTools enregistre l’image dans `.icontools.ico` et indique à Windows où la trouver dans `desktop.ini`.
+Dans **Avant et après**, vérifie le chemin et l’aperçu. **Retour** conserve tes réglages sans toucher au dossier. Quand tu confirmes avec **Appliquer**, IconTools enregistre l’image dans `.icontools-….ico` et indique à Windows où la trouver dans `desktop.ini`.
 
 > [!NOTE]
 > Ces deux fichiers cachés permettent de garder l’icône après désinstallation. Si tu préfères retrouver l’icône d’origine, utilise **Restaurer l’original** avant de désinstaller IconTools.

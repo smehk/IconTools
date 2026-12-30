@@ -93,3 +93,14 @@ main{display:none}
 #folderStatus.done{color:#86e5c8}
 #dlg.studio #logos[hidden]+small{display:block;border:1px dashed #455772;border-radius:9px;padding:15px;text-align:center}
 @media(max-height:740px){.native .form{padding-block:10px}.native .form h3{margin:11px 0 7px}.native #hero{width:min(240px,32vh)}}
+
+#pickTarget{display:block;max-width:32vw;text-overflow:ellipsis;overflow:hidden}
+#pickTarget svg{margin-right:7px}
+#rescan{padding:6px 8px}
+#found{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#flatHint{display:block;margin-top:10px;color:#ffd590}
+#flatHint[hidden],#rescan[hidden]{display:none}
+.studio #logos{max-height:88px;overflow:auto;padding:1px 3px;scrollbar-width:thin}
+.studio #logos button{padding:5px}
+.studio #logos button.selected{box-shadow:inset 0 0 0 1px #89c9ff}
+@media(max-width:680px){#pickTarget{max-width:40vw}#found{white-space:normal}}
