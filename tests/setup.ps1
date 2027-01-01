@@ -8,6 +8,10 @@ function Remove-App {
     Start-Sleep 5
     if ($u.ExitCode -or (Test-Path "$dir\IconTools.exe")) { throw 'Uninstall failed' }
 }
+# Disposable runner: nobody can answer the Windows "downloaded program" prompt.
+$key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Associations'
+New-Item $key -Force | Out-Null
+Set-ItemProperty $key LowRiskFileTypes '.exe'
 winget settings --enable LocalManifestFiles
 winget install --manifest docs/winget/0.3.0 --silent --disable-interactivity
 if ($LASTEXITCODE) { throw "winget install exited $LASTEXITCODE" }
