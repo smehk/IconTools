@@ -26,6 +26,10 @@ jobs:
         shell: pwsh
         run: ./tests/run.ps1
 
+      - name: MSIX prototype (unsigned)
+        shell: pwsh
+        run: ./msix/pack.ps1
+
       - name: SHA-256 sums (unsigned build)
         shell: pwsh
         run: |
@@ -39,5 +43,6 @@ jobs:
           path: |
             dist/*.exe
             dist/*.zip
+            dist/*.msix
             dist/SHA256SUMS
           if-no-files-found: error
